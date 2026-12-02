@@ -10,36 +10,25 @@ void temp_humi_monitor(void *pvParameters){
     dht20.begin();
 
     while (1){
-        /* code */
-        
-        dht20.read();
-        // Reading temperature in Celsius
-        float temperature = dht20.getTemperature();
-        // Reading humidity
-        float humidity = dht20.getHumidity();
+        int status = dht20.read();
 
-        
+        if (status != DHT20_OK) {
+            Serial.print("Failed to read from DHT sensor! status=");
+            Serial.println(status);
+        }
+        else {
+            float temperature = dht20.getTemperature();
+            float humidity = dht20.getHumidity();
 
-        // Check if any reads failed and exit early
-        if (isnan(temperature) || isnan(humidity)) {
-            Serial.println("Failed to read from DHT sensor!");
-            temperature = humidity =  -1;
-            //return;
+            if (isnan(temperature) || isnan(humidity)) {
+                Serial.println("Failed to read from DHT sensor!");
+            }
+            else {
+                sensorSampleReceived(temperature, humidity);
+            }
         }
 
-        //Update global variables for temperature and humidity
-        glob_temperature = temperature;
-        glob_humidity = humidity;
-
-        // Print the results
-        
-        Serial.print("Humidity: ");
-        Serial.print(humidity);
-        Serial.print("%  Temperature: ");
-        Serial.print(temperature);
-        Serial.println("°C");
-        
-        vTaskDelay(5000);
+        vTaskDelay(pdMS_TO_TICKS(SAMPLE_PERIOD_MS));
     }
     
 }

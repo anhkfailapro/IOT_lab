@@ -4,6 +4,7 @@
 #include "LiquidCrystal_I2C.h"
 #include "DHT20.h"
 #include "global.h"
+#include "sensor_avg.h"
 
 void temp_humi_monitor(void *pvParameters);
 
