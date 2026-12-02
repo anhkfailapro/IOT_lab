@@ -3,18 +3,6 @@
 #include "temp_humi_monitor.h"
 #include "sensor_avg.h"
 
-void internet_task(void *pvParameters)
-{
-  while (1)
-  {
-    // Chờ tín hiệu "Internet sẵn sàng"
-    if (xSemaphoreTake(xBinarySemaphoreInternet, portMAX_DELAY) == pdTRUE)
-    {
-      Serial.println("[NET] Internet ready");
-    }
-  }
-}
-
 #if USE_SIM_SENSOR
 void sensor_task(void *pvParameters)
 {

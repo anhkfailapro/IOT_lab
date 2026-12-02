@@ -3,7 +3,7 @@
 #include <WebServer.h>
 #include "global.h"
 #include "logo_data.h"
-#include "sensor_avg.h"   // LOGO_SRC: ảnh logo dạng data URI (tách ra khỏi mainserver.cpp cho gọn)
+#include "sensor_avg.h"  
 
 bool led1_state = false;
 bool led2_state = false;
@@ -12,28 +12,24 @@ bool isAPMode = true;
 WebServer server(80);
 
 unsigned long connect_start_ms = 0;
-// ---- Bài 4: máy trạng thái kết nối (AP luôn bật trong lúc kết nối) ----
-//   IDLE --/connect--> CONNECTING --WL_CONNECTED--> CONNECTED --(đã giao IP | hết 30 s)--> chỉ còn STA
-//                          |--hết 10 s--> FAILED (về AP-only, AP không hề tắt)
-//   BOOT ở bất kỳ trạng thái nào -> startAP() -> IDLE
+
 enum ConnState { CS_IDLE, CS_CONNECTING, CS_CONNECTED, CS_FAILED };
 static ConnState connState = CS_IDLE;
 
-static const unsigned long CONNECT_TIMEOUT_MS = 10000;  // quá 10 s -> thất bại
-static const unsigned long AP_GRACE_MS        = 30000;  // tối đa giữ AP sau khi kết nối xong
-static const unsigned long AP_OFF_DELAY_MS    = 3000;   // chờ sau khi trình duyệt đã nhận IP
+static const unsigned long CONNECT_TIMEOUT_MS = 10000;  
+static const unsigned long AP_GRACE_MS        = 30000;  
+static const unsigned long AP_OFF_DELAY_MS    = 3000;   
 
-static bool          pendingConnect = false;  // /connect đặt cờ, main_server_task thực hiện
-static bool          ipDelivered    = false;  // trình duyệt đã đọc được kết quả "connected"
+static bool          pendingConnect = false;  
+static bool          ipDelivered    = false;  
 static unsigned long ipDelivered_ms = 0;
 static unsigned long connected_ms   = 0;
-static bool          staLinkUp      = false;  // theo dõi mất / có lại kết nối tới router
+static bool          staLinkUp      = false; 
 static String        failReason     = "";
 
 
 String mainPage()
 {
-  // Chỉ hiển thị giá trị TRUNG BÌNH (tính trên ESP32), chưa có mẫu nào thì hiện "--"
   float temperature = 0, humidity = 0;
   bool hasAvg = getAverage(&temperature, &humidity);
   String tStr = hasAvg ? String(temperature, 1) : String("--");
@@ -185,11 +181,9 @@ String mainPage()
 
       const POLL_MS = 3000;
 
-      // Màu theo bảng ngưỡng; dùng chung cho nhiệt độ và độ ẩm
       const COLOR = { normal: '#00FFCC', caution: '#FFE066', warning: '#FF9F43', danger: '#FF4D4D' };
       const WARN_ICON = '⚠ ';
 
-      // ---- Bài 2: ngưỡng nhiệt độ (°C), định nghĩa MỘT lần duy nhất ----
       const T_LIMIT = { caution: 30, warning: 35, danger: 40 };
 
       const T_STYLE = {
@@ -199,7 +193,6 @@ String mainPage()
         danger:  { color: COLOR.danger,  icon: WARN_ICON, label: 'Nguy hiểm' }
       };
 
-      // ---- Bài 3: mức độ ẩm do ESP32 tính (hum_level), trình duyệt chỉ hiển thị ----
       const H_STYLE = {
         ok:     { color: COLOR.normal,  icon: '',        label: 'Bình thường' },
         dry:    { color: COLOR.caution, icon: '',        label: 'Khô' },
@@ -207,7 +200,6 @@ String mainPage()
         danger: { color: COLOR.danger,  icon: WARN_ICON, label: 'Nguy hiểm' }
       };
 
-      // Chọn mức nhiệt độ từ giá trị (so sánh từ mức cao xuống thấp)
       function tempLevel(t) {
         if (t >= T_LIMIT.danger)  return 'danger';
         if (t >= T_LIMIT.warning) return 'warning';
@@ -215,7 +207,6 @@ String mainPage()
         return 'normal';
       }
 
-      // Đặt màu giá trị, biểu tượng ⚠ phía trước và nhãn chữ phía sau
       function showLevel(id, st) {
         const icon = document.getElementById(id + '_icon');
         const val  = document.getElementById(id);
@@ -231,7 +222,7 @@ String mainPage()
         fetch('/sensors')
           .then(res=>res.json())
           .then(d=>{
-            if (d.temp === null || d.hum === null) {      // chưa có mẫu nào
+            if (d.temp === null || d.hum === null) {      
               document.getElementById('temp').innerText = '--';
               document.getElementById('hum').innerText  = '--';
               showLevel('temp', null);
@@ -501,17 +492,14 @@ void handleConnect()
   wifi_ssid = s;
   wifi_password = server.arg("pass");
 
-  // 1) Trả lời trình duyệt TRƯỚC khi đụng tới chế độ Wi-Fi
   server.send(200, "text/plain", "Connecting....");
 
-  // 2) Chỉ đặt cờ; main_server_task sẽ bắt đầu kết nối (AP vẫn giữ nguyên)
   failReason = "";
   ipDelivered = false;
   connState = CS_CONNECTING;
   pendingConnect = true;
 }
 
-// Trang cài đặt hỏi route này mỗi giây để biết kết quả kết nối
 void handleStatus()
 {
   const char *st = "idle";
@@ -527,7 +515,7 @@ void handleStatus()
   json += "\",\"reason\":\"" + failReason + "\"}";
   server.send(200, "application/json", json);
 
-  if (connState == CS_CONNECTED && !ipDelivered)    // trình duyệt đã nhận được IP mới
+  if (connState == CS_CONNECTED && !ipDelivered)    
   {
     ipDelivered = true;
     ipDelivered_ms = millis();
@@ -550,59 +538,59 @@ void startAP()
 {
   WiFi.mode(WIFI_AP);
   if (!WiFi.softAP(ssid.c_str(), password.c_str()))
-    Serial.println("softAP failed (password >= 8?)");    // FIX
+    Serial.println("softAP failed (password >= 8?)");    
   Serial.print("AP IP address: ");
   Serial.println(WiFi.softAPIP());                       // 192.168.4.1
   isAPMode = true;
   connState = CS_IDLE;
   pendingConnect = false;
   staLinkUp = false;
-  isWifiConnected = false;                               // FIX
+  isWifiConnected = false;                          
 }
 
 void connectToWiFi()
 {
-  WiFi.mode(WIFI_AP_STA);                 // AP vẫn chạy, chỉ thêm giao diện STA
-  if (!isAPMode)                          // đang ở chế độ STA-only: bật lại AP
+  WiFi.mode(WIFI_AP_STA);                
+  if (!isAPMode)                      
   {
     WiFi.softAP(ssid.c_str(), password.c_str());
     isAPMode = true;
   }
   if (wifi_password.isEmpty())
-    WiFi.begin(wifi_ssid.c_str());        // mạng mở (không mật khẩu)
+    WiFi.begin(wifi_ssid.c_str());      
   else
     WiFi.begin(wifi_ssid.c_str(), wifi_password.c_str());
   Serial.print("Connecting to: ");
-  Serial.println(wifi_ssid);              // FIX: không in mật khẩu, có xuống dòng
+  Serial.println(wifi_ssid.c_str());    
+  Serial.print(" Password: ");
+  Serial.print(wifi_password.c_str());         
 }
 
 // ========== Main task ==========
 void main_server_task(void *pvParameters)
 {
   pinMode(BOOT_PIN, INPUT_PULLUP);
-  pinMode(LED1_PIN, OUTPUT);                     // FIX: thêm vào
-  pinMode(LED2_PIN, OUTPUT);                     // FIX: thêm vào
+  pinMode(LED1_PIN, OUTPUT);                    
+  pinMode(LED2_PIN, OUTPUT);                
 
   startAP();
-  setupServer();                                 // FIX: chỉ một lần
+  setupServer();                               
 
   while (1)
   {
-    server.handleClient();                       // phục vụ các yêu cầu đang chờ
+    server.handleClient();                     
 
-    // Nút BOOT -> quay về chế độ AP (hủy cả lần kết nối đang dở / đã xong)
     if (digitalRead(BOOT_PIN) == LOW)
     {
-      vTaskDelay(pdMS_TO_TICKS(100));            // chống dội (debounce)
+      vTaskDelay(pdMS_TO_TICKS(100));           
       if (digitalRead(BOOT_PIN) == LOW && (!isAPMode || connState != CS_IDLE))
         startAP();
     }
 
-    // /connect vừa yêu cầu: bắt đầu kết nối (đổi chế độ Wi-Fi chỉ làm ở đây)
     if (pendingConnect)
     {
       pendingConnect = false;
-      isWifiConnected = false;                   // dừng việc gửi dữ liệu cũ (nếu có)
+      isWifiConnected = false;                 
       connect_start_ms = millis();
       connectToWiFi();
     }
@@ -616,9 +604,8 @@ void main_server_task(void *pvParameters)
         connState = CS_CONNECTED;
         connected_ms = millis();
         staLinkUp = true;
-        isWifiConnected = true;                  // Internet access
-        xSemaphoreGive(xBinarySemaphoreInternet);   // báo hiệu: Internet sẵn sàng
-        // AP chưa tắt: chờ trình duyệt đọc IP mới qua /status (xem phần CS_CONNECTED)
+        isWifiConnected = true;                
+        xSemaphoreGive(xBinarySemaphoreInternet);   
       }
       else if (millis() - connect_start_ms > CONNECT_TIMEOUT_MS)
       {
@@ -628,17 +615,16 @@ void main_server_task(void *pvParameters)
         else                              failReason = "hết thời gian chờ";
         Serial.println("WiFi connect failed! Back to AP.");
         WiFi.disconnect();
-        WiFi.mode(WIFI_AP);                      // bỏ STA, KHÔNG đụng tới AP
+        WiFi.mode(WIFI_AP);                    
         Serial.print("AP IP address: ");
         Serial.println(WiFi.softAPIP());
         isAPMode = true;
         isWifiConnected = false;
-        connState = CS_FAILED;                   // trang cài đặt sẽ đọc được lý do
+        connState = CS_FAILED;                   
       }
     }
     else if (connState == CS_CONNECTED)
     {
-      // Tắt AP an toàn: khi trình duyệt đã nhận IP (+3 s) hoặc sau 30 s, rồi chỉ còn STA
       if (isAPMode && ((ipDelivered && millis() - ipDelivered_ms > AP_OFF_DELAY_MS) ||
                        (millis() - connected_ms > AP_GRACE_MS)))
       {
@@ -647,7 +633,6 @@ void main_server_task(void *pvParameters)
         Serial.println("AP off -> STA only");
       }
 
-      // Theo dõi mất / có lại kết nối tới router
       bool up = (WiFi.status() == WL_CONNECTED);
       if (up != staLinkUp)
       {
@@ -665,6 +650,6 @@ void main_server_task(void *pvParameters)
         }
       }
     }
-    vTaskDelay(pdMS_TO_TICKS(20));               // nhường CPU
+    vTaskDelay(pdMS_TO_TICKS(20));               
   }
 }
